@@ -1,0 +1,14 @@
+spec_repo = "https://github.com/pare-dev/pare-spec"
+spec_ref = "52875fa"
+language = "sql"
+tool_name = "pare-sql"
+capabilities = ["dag", "dedup", "hygiene"]
+
+managed_paths = [
+  "LICENSE",
+  "CONTRIBUTING.md",
+  "docs/SPEC-CONTRACT.md",
+  ".github/FUNDING.yml",
+  ".github/ISSUE_TEMPLATE/rule-proposal.yml",
+  ".github/ISSUE_TEMPLATE/false-positive.yml",
+]
