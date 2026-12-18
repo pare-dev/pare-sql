@@ -1,5 +1,5 @@
 spec_repo = "https://github.com/pare-dev/pare-spec"
-spec_ref = "5d229b8"
+spec_ref = "056903f"
 language = "sql"
 tool_name = "pare-sql"
 capabilities = ["dag", "dedup", "hygiene"]

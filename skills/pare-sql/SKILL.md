@@ -1,3 +1,8 @@
+---
+name: pare-sql
+description: Use pare-sql to navigate module topology, detect duplicate helpers, and enforce structural, coverage, and hygiene invariants in SQL repositories.
+---
+
 <!-- BEGIN MANAGED: SKILL.base.md -->
 # `pare` Structural Hygiene Skill
 
@@ -27,6 +32,6 @@ Use `pare` to navigate module topology, avoid duplicating existing helpers, and 
 <!-- BEGIN MANAGED: overlays/sql.md -->
 ## SQL (`pare-sql`) Workflow
 - **Zero-config run:** `pare-sql check --format json`
-- **Scope:** View/CTE dependency DAGs, duplicate CTE/subquery detection, and static `CASE WHEN` / `UNION` / `WHERE` test-fixture branch coverage.
+- **Scope:** View/CTE dependency DAGs, duplicate CTE/subquery detection, and static `CASE WHEN` / `UNION` / `WHERE` test-fixture branch coverage using a zero-dependency built-in stdlib parser (with optional `sqlglot` backend for deep multi-dialect AST parsing).
 - **Inline syntax:** `-- pare: ignore <rule-id> -- <reason>` and `-- /// pare` ... `-- ///`.
 <!-- END MANAGED: overlays/sql.md -->
