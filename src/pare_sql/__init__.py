@@ -1,14 +1,8 @@
+"""Deterministic, zero-config structural hygiene for SQL."""
+
 from __future__ import annotations
 
-import sys
-
 __version__ = "0.0.1"
+SPEC_REF = "v0.1.0"
 
-
-def main(argv: list[str] | None = None) -> int:
-    args = sys.argv[1:] if argv is None else argv
-    if "--version" in args or "-V" in args:
-        print(f"pare-sql {__version__}")
-        return 0
-    print("pare-sql 0.0.1 (spec stub — see https://github.com/pare-dev/pare-spec)")
-    return 0
+__all__ = ["SPEC_REF", "__version__"]

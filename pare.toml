@@ -1,8 +1,12 @@
 version = 1
 
 [project]
+include = ["src", "tests"]
 preset = "default"
 
 [governance]
 inline_config = "allow"
 require_suppression_reason = false
+
+[languages.sql]
+dialect = "ansi"
