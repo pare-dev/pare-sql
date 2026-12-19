@@ -36,15 +36,16 @@ jobs:
           cache-suffix: ${{ github.job }}-${{ matrix.os }}-${{ matrix.python-version }}
 
       - name: Sync environment
-        run: uv sync --all-extras || uv venv
+        run: uv sync --all-extras
 
       - name: Verify CLI entrypoint
         run: uv run pare-sql --version
 
-      - name: Run linter, tests, and dogfood check
-        run: |
-          if [ -f Makefile ]; then
-            make check
-          elif [ -d tests ] && find tests -name 'test_*.py' | grep -q .; then
-            uv run pytest -v
-          fi
+      - name: Run linter and typecheck
+        run: make lint
+
+      - name: Run pytest with 100% branch coverage
+        run: make test
+
+      - name: Run pare-py dogfood check
+        run: make dogfood

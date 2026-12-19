@@ -66,20 +66,27 @@ def test_parse_sql_optional_sqlglot_adapter(monkeypatch: pytest.MonkeyPatch) -> 
     """Verify optional sqlglot hook degrades cleanly when absent and adapts when present."""
     sql = "CREATE TEMP VIEW v AS SELECT 1 FROM base;"
 
-    # Absent sqlglot -> degrades cleanly to stdlib
-    parsed_fallback = parser.parse_sql(sql, dialect="postgres")
+    # Explicitly simulate absent sqlglot -> degrades cleanly to stdlib
+    def raise_import_error(_name: str) -> object:
+        raise ImportError("sqlglot not installed")
+
+    with monkeypatch.context() as ctx:
+        ctx.setattr(parser.importlib, "import_module", raise_import_error)
+        parsed_fallback = parser.parse_sql(sql, dialect="postgres")
     assert parsed_fallback.backend == "stdlib"
     assert len(parsed_fallback.views) == 1
 
     # Present sqlglot returning parsed statements -> marks sqlglot backend
     fake_mod = types.SimpleNamespace(parse=lambda _s, read: ["ast"])
-    monkeypatch.setattr(parser.importlib, "import_module", lambda _name: fake_mod)
-    parsed_adapted = parser.parse_sql(sql, dialect="snowflake")
+    with monkeypatch.context() as ctx:
+        ctx.setattr(parser.importlib, "import_module", lambda _name: fake_mod)
+        parsed_adapted = parser.parse_sql(sql, dialect="snowflake")
     assert parsed_adapted.backend == "sqlglot:snowflake"
     assert parsed_adapted.views[0].name == "v"
 
     # Present sqlglot returning empty list -> degrades to stdlib
     empty_mod = types.SimpleNamespace(parse=lambda _s, read: [])
-    monkeypatch.setattr(parser.importlib, "import_module", lambda _name: empty_mod)
-    parsed_empty = parser.parse_sql(sql, dialect="snowflake")
+    with monkeypatch.context() as ctx:
+        ctx.setattr(parser.importlib, "import_module", lambda _name: empty_mod)
+        parsed_empty = parser.parse_sql(sql, dialect="snowflake")
     assert parsed_empty.backend == "stdlib"
