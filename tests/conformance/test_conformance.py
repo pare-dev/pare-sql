@@ -151,3 +151,25 @@ def test_conformance_suppression_visibility(
     assert d3["diagnostics"][0]["severity"] == "note"
     assert d3["diagnostics"][0]["strength"] == "weak"
     assert d3["summary"]["suppressed_reasoned"] == 1
+
+
+def test_conformance_tautological_check(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Verify pare-spec tautological-check conformance cases for SQL predicates."""
+    bad = tmp_path / "taut.sql"
+    bad.write_text(
+        "SELECT * FROM t WHERE x = x AND 1 = 1 AND TRUE;\n",
+        encoding="utf-8",
+    )
+    code = cli.main(["check", "--format", "json", str(bad)])
+    data = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert [d["rule_id"] for d in data["diagnostics"]] == ["hygiene/tautological-check"] * 3
+
+    good = tmp_path / "clean.sql"
+    good.write_text("SELECT * FROM t WHERE got = want;\n", encoding="utf-8")
+    assert cli.main(["check", "--format", "json", str(good)]) == 0
+    clean_data = json.loads(capsys.readouterr().out)
+    assert clean_data["diagnostics"] == []

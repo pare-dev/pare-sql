@@ -49,6 +49,24 @@ class DagRulesConfig:
 
 
 @dataclass(frozen=True)
+class DedupRulesConfig:
+    """Configuration for dedup/* rules."""
+
+    duplicate_cte: str = "warn"
+    duplicate_subquery: str = "warn"
+    min_tokens: int = 8
+
+
+@dataclass(frozen=True)
+class HygieneRulesConfig:
+    """Configuration for hygiene/* rules."""
+
+    tautological_check: str = "error"
+    duplicate_case_branch: str = "warn"
+    duplicate_union_branch: str = "warn"
+
+
+@dataclass(frozen=True)
 class PareConfig:
     """Resolved pare-sql configuration."""
 
@@ -56,6 +74,8 @@ class PareConfig:
     exclude: tuple[str, ...] = ()
     governance: GovernanceConfig = GovernanceConfig()
     dag: DagRulesConfig = DagRulesConfig()
+    dedup: DedupRulesConfig = DedupRulesConfig()
+    hygiene: HygieneRulesConfig = HygieneRulesConfig()
 
 
 def find_config_file(start: Path) -> Path | None:
@@ -99,14 +119,59 @@ def parse_config_dict(raw: dict[str, Any]) -> PareConfig:
     )
 
     rules_dag = raw.get("rules", {}).get("dag", {})
+    rules_dedup = raw.get("rules", {}).get("dedup", {})
+    rules_hygiene = raw.get("rules", {}).get("hygiene", {})
     lang_sql = raw.get("languages", {}).get("sql", {})
-    sql_dag = lang_sql.get("rules", {}).get("dag", {})
+    sql_rules = lang_sql.get("rules", {})
+    sql_dag = sql_rules.get("dag", {})
+    sql_dedup = sql_rules.get("dedup", {})
+    sql_hygiene = sql_rules.get("hygiene", {})
 
     import_cycle = _validate_choice(
         sql_dag.get("import-cycle", rules_dag.get("import-cycle", "error")),
         _VALID_SEVERITIES,
         "rules.dag.import-cycle",
     )
+    duplicate_cte = _validate_choice(
+        sql_dedup.get("duplicate-cte", rules_dedup.get("duplicate-cte", "warn")),
+        _VALID_SEVERITIES,
+        "rules.dedup.duplicate-cte",
+    )
+    duplicate_subquery = _validate_choice(
+        sql_dedup.get("duplicate-subquery", rules_dedup.get("duplicate-subquery", "warn")),
+        _VALID_SEVERITIES,
+        "rules.dedup.duplicate-subquery",
+    )
+    min_tokens_raw = sql_dedup.get("min_tokens", rules_dedup.get("min_tokens", 8))
+    if (
+        not isinstance(min_tokens_raw, int)
+        or isinstance(min_tokens_raw, bool)
+        or min_tokens_raw < 1
+    ):
+        raise ValueError(f"Invalid rules.dedup.min_tokens: {min_tokens_raw!r}")
+
+    tautological_check = _validate_choice(
+        sql_hygiene.get("tautological-check", rules_hygiene.get("tautological-check", "error")),
+        _VALID_SEVERITIES,
+        "rules.hygiene.tautological-check",
+    )
+    duplicate_case_branch = _validate_choice(
+        sql_hygiene.get(
+            "duplicate-case-branch",
+            rules_hygiene.get("duplicate-case-branch", "warn"),
+        ),
+        _VALID_SEVERITIES,
+        "rules.hygiene.duplicate-case-branch",
+    )
+    duplicate_union_branch = _validate_choice(
+        sql_hygiene.get(
+            "duplicate-union-branch",
+            rules_hygiene.get("duplicate-union-branch", "warn"),
+        ),
+        _VALID_SEVERITIES,
+        "rules.hygiene.duplicate-union-branch",
+    )
+
     dialect = lang_sql.get("dialect", "ansi")
     if not isinstance(dialect, str) or not dialect:
         raise ValueError(f"Invalid [languages.sql].dialect: {dialect!r}")
@@ -116,6 +181,16 @@ def parse_config_dict(raw: dict[str, Any]) -> PareConfig:
         exclude=tuple(exclude_raw),
         governance=governance,
         dag=DagRulesConfig(import_cycle=import_cycle),
+        dedup=DedupRulesConfig(
+            duplicate_cte=duplicate_cte,
+            duplicate_subquery=duplicate_subquery,
+            min_tokens=min_tokens_raw,
+        ),
+        hygiene=HygieneRulesConfig(
+            tautological_check=tautological_check,
+            duplicate_case_branch=duplicate_case_branch,
+            duplicate_union_branch=duplicate_union_branch,
+        ),
     )
 
 

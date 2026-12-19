@@ -92,7 +92,7 @@ def _extract_refs(tokens: Sequence[Token]) -> tuple[str, ...]:
     return tuple(refs)
 
 
-def _find_matching_paren(tokens: Sequence[Token], open_idx: int) -> int:
+def find_matching_paren(tokens: Sequence[Token], open_idx: int) -> int:
     """Return index of the closing ')' matching open_idx, or len(tokens) - 1."""
     depth = 0
     for i in range(open_idx, len(tokens)):
@@ -125,7 +125,7 @@ def _parse_with_ctes(tokens: Sequence[Token], idx: int) -> tuple[tuple[CteDef, .
         idx += 1
         # Optional column list: cte_name(a, b)
         if idx < n and tokens[idx].text == "(":
-            idx = _find_matching_paren(tokens, idx) + 1
+            idx = find_matching_paren(tokens, idx) + 1
         if idx >= n or not _is_kw(tokens[idx], "AS"):
             break
         idx += 1
@@ -136,7 +136,7 @@ def _parse_with_ctes(tokens: Sequence[Token], idx: int) -> tuple[tuple[CteDef, .
             idx += 1
         if idx >= n or tokens[idx].text != "(":
             break
-        close_idx = _find_matching_paren(tokens, idx)
+        close_idx = find_matching_paren(tokens, idx)
         body_end = close_idx if tokens[close_idx].text == ")" else close_idx + 1
         body = tokens[idx + 1 : body_end]
         end_tok = tokens[close_idx]

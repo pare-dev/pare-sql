@@ -13,9 +13,9 @@ from pathlib import Path
 from pare_sql import SPEC_REF, __version__
 from pare_sql.config import discover_sql_files, load_config
 from pare_sql.directives import FileDirectives, parse_directives
-from pare_sql.lexer import tokenize
+from pare_sql.lexer import Token, tokenize
 from pare_sql.parser import ParsedFile, parse_sql
-from pare_sql.rules.dag import Diagnostic, check_dag_cycles
+from pare_sql.rules import Diagnostic, check_dag_cycles, check_dedup, check_hygiene
 
 DEFAULT_SKILL_DEST = Path.home() / ".gemini" / "config" / "skills" / "pare-sql" / "SKILL.md"
 
@@ -159,16 +159,23 @@ def run_check(
 
     sql_files = discover_sql_files(target_paths, exclude=config.exclude)
     parsed_files: dict[str, ParsedFile] = {}
+    file_tokens: dict[str, list[Token]] = {}
     file_directives: dict[str, FileDirectives] = {}
 
     for sql_path in sql_files:
         rel = _relative_posix(sql_path, base_dir)
         source = sql_path.read_text(encoding="utf-8")
         tokens = tokenize(source)
+        file_tokens[rel] = tokens
         file_directives[rel] = parse_directives(tokens)
         parsed_files[rel] = parse_sql(source, dialect=config.dialect)
 
-    diagnostics = check_dag_cycles(parsed_files, config, file_directives)
+    diagnostics = [
+        *check_dag_cycles(parsed_files, config, file_directives),
+        *check_dedup(file_tokens, config, file_directives),
+        *check_hygiene(file_tokens, config, file_directives),
+    ]
+    diagnostics.sort(key=lambda d: (d.file, d.line, d.col, d.rule_id, d.fingerprint))
     summary = _summarize(diagnostics)
 
     report: dict[str, object] = {
