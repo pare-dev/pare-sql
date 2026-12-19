@@ -11,5 +11,6 @@ test:
 
 dogfood:
 	$(UV) pare-py check --fail-on-warn src tests
+	$(UV) pare-sql check --fail-on-warn tests/fixtures/sql
 
 check: lint test dogfood
